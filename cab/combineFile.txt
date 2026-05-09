@@ -1,0 +1,1491 @@
+package com.booking.cab;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class CabApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(CabApplication.class, args);
+	}
+
+}
+
+
+package com.booking.cab.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class CorsConfig {
+
+    @Bean
+    public WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/api/**")
+                        .allowedOrigins("http://localhost:5173")
+                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(false);
+            }
+        };
+    }
+}
+
+package com.booking.cab.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.entity.CabEntity;
+import com.booking.cab.enums.CabStatus;
+import com.booking.cab.repository.CabRepository;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/cabs")
+public class CabController {
+
+    private final CabRepository cabRepository;
+
+    public CabController(CabRepository cabRepository) {
+        this.cabRepository = cabRepository;
+    }
+
+    // 🔥 Create Cab
+    @PostMapping
+    public ResponseEntity<CabEntity> createCab(
+            @Valid @RequestBody CabEntity cab) {
+
+        cab.setStatus(CabStatus.AVAILABLE);
+        CabEntity savedCab = cabRepository.save(cab);
+        return ResponseEntity.ok(savedCab);
+    }
+
+    // 🔥 Get All Cabs
+    @GetMapping
+    public ResponseEntity<List<CabEntity>> getAllCabs() {
+        return ResponseEntity.ok(cabRepository.findAll());
+    }
+
+    // 🔥 Get Available Cabs
+    @GetMapping("/available")
+    public ResponseEntity<List<CabEntity>> getAvailableCabs() {
+        return ResponseEntity.ok(
+                cabRepository.findByStatus(CabStatus.AVAILABLE)
+        );
+    }
+}
+
+
+
+package com.booking.cab.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.dto.CabLocationDto;
+import com.booking.cab.entity.CabLocation;
+import com.booking.cab.service.CabLocationService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/cab-location")
+public class CabLocationController {
+
+    private final CabLocationService cabLocationService;
+
+    public CabLocationController(CabLocationService cabLocationService) {
+        this.cabLocationService = cabLocationService;
+    }
+
+    // 🔥 Driver updates location
+    @PostMapping("/update")
+    public ResponseEntity<CabLocation> updateLocation(
+            @Valid @RequestBody CabLocationDto dto) {
+        return ResponseEntity.ok(
+                cabLocationService.updateLocation(dto)
+        );
+    }
+
+    // 🔥 Passenger fetches driver location
+    @GetMapping("/{cabId}")
+    public ResponseEntity<CabLocation> getLocation(
+            @PathVariable Long cabId) {
+        return ResponseEntity.ok(
+                cabLocationService.getLocationByCabId(cabId)
+        );
+    }
+}
+
+package com.booking.cab.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.dto.FareResponseDto;
+import com.booking.cab.service.FareService;
+
+@RestController
+@RequestMapping("/api/fare")
+public class FareController {
+
+    private final FareService fareService;
+
+    public FareController(FareService fareService) {
+        this.fareService = fareService;
+    }
+
+    // 🔥 Get distance + fare estimate
+    @GetMapping("/estimate")
+    public ResponseEntity<FareResponseDto> getFareEstimate(
+            @RequestParam String origin,
+            @RequestParam String destination) {
+
+        double distanceKm = fareService.getDistanceInKm(origin, destination);
+        double totalFare = fareService.calculateFare(distanceKm);
+
+        FareResponseDto response = new FareResponseDto(
+                origin,
+                destination,
+                distanceKm,
+                totalFare,
+                12.0
+        );
+
+        return ResponseEntity.ok(response);
+    }
+}
+
+package com.booking.cab.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.entity.PassengerEntity;
+import com.booking.cab.repository.PassengerRepository;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/passengers")
+public class PassengerController {
+
+    private final PassengerRepository passengerRepository;
+
+    public PassengerController(PassengerRepository passengerRepository) {
+        this.passengerRepository = passengerRepository;
+    }
+
+    // 🔥 Create Passenger
+    @PostMapping
+    public ResponseEntity<PassengerEntity> createPassenger(
+            @Valid @RequestBody PassengerEntity passenger) {
+
+        PassengerEntity saved = passengerRepository.save(passenger);
+        return ResponseEntity.ok(saved);
+    }
+
+    // 🔥 Get All Passengers
+    @GetMapping
+    public ResponseEntity<List<PassengerEntity>> getAllPassengers() {
+        return ResponseEntity.ok(passengerRepository.findAll());
+    }
+
+    // 🔥 Get Passenger by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<PassengerEntity> getPassengerById(
+            @PathVariable Long id) {
+
+        PassengerEntity passenger = passengerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Passenger not found"));
+
+        return ResponseEntity.ok(passenger);
+    }
+}
+
+
+package com.booking.cab.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.dto.RideRequestDto;
+import com.booking.cab.entity.RidePool;
+import com.booking.cab.service.RidePoolingService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/rides")
+public class RideController {
+
+    private final RidePoolingService ridePoolingService;
+
+    public RideController(RidePoolingService ridePoolingService) {
+        this.ridePoolingService = ridePoolingService;
+    }
+
+    // 🔥 Book Ride
+    @PostMapping("/request")
+    public ResponseEntity<RidePool> createRide(
+            @Valid @RequestBody RideRequestDto dto) {
+
+        RidePool pool = ridePoolingService.createRideRequest(
+                dto.getPassengerId(),
+                dto.getSource(),
+                dto.getDestination(),
+                dto.getDistanceKm()
+        );
+
+        return ResponseEntity.ok(pool);
+    }
+
+    // Complete Ride
+    @PostMapping("/complete/{ridePoolId}")
+    public ResponseEntity<String> completeRide(
+            @PathVariable Long ridePoolId) {
+        ridePoolingService.completeRide(ridePoolId);
+        return ResponseEntity.ok("Ride completed successfully");
+    }
+
+    // 🔥 Cancel Ride
+    @PostMapping("/cancel/{rideRequestId}")
+    public ResponseEntity<String> cancelRide(
+            @PathVariable Long rideRequestId) {
+
+        ridePoolingService.cancelRide(rideRequestId);
+        return ResponseEntity.ok("Ride cancelled successfully");
+    }
+}
+
+package com.booking.cab.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.entity.RidePool;
+import com.booking.cab.repository.RidePoolRepository;
+
+@RestController
+@RequestMapping("/api/pools")
+public class RidePoolController {
+
+    private final RidePoolRepository ridePoolRepository;
+
+    public RidePoolController(RidePoolRepository ridePoolRepository) {
+        this.ridePoolRepository = ridePoolRepository;
+    }
+
+    // 🔥 Get Active Pools
+    @GetMapping("/active")
+    public ResponseEntity<List<RidePool>> getActivePools() {
+        return ResponseEntity.ok(
+                ridePoolRepository.findByActiveTrue()
+        );
+    }
+
+    // 🔥 Get All Pools
+    @GetMapping
+    public ResponseEntity<List<RidePool>> getAllPools() {
+        return ResponseEntity.ok(ridePoolRepository.findAll());
+    }
+}
+
+package com.booking.cab.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.booking.cab.entity.RideRequest;
+import com.booking.cab.enums.RideStatus;
+import com.booking.cab.exception.ResourceNotFoundException;
+import com.booking.cab.repository.RideRequestRepository;
+
+@RestController
+@RequestMapping("/api/ride-requests")
+public class RideRequestController {
+
+    private final RideRequestRepository rideRequestRepository;
+
+    public RideRequestController(
+            RideRequestRepository rideRequestRepository) {
+        this.rideRequestRepository = rideRequestRepository;
+    }
+
+    // 🔥 Get All Ride Requests
+    @GetMapping
+    public ResponseEntity<List<RideRequest>> getAllRideRequests() {
+        return ResponseEntity.ok(rideRequestRepository.findAll());
+    }
+
+    // 🔥 Get Ride Request by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<RideRequest> getRideRequestById(
+            @PathVariable Long id) {
+
+        RideRequest request = rideRequestRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Ride request not found with id: " + id));
+
+        return ResponseEntity.ok(request);
+    }
+
+    // 🔥 Get Rides by Status
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<RideRequest>> getRidesByStatus(
+            @PathVariable RideStatus status) {
+
+        return ResponseEntity.ok(
+                rideRequestRepository.findByStatus(status));
+    }
+
+    // 🔥 Get Ride History by Passenger
+    @GetMapping("/passenger/{passengerId}")
+    public ResponseEntity<List<RideRequest>> getRidesByPassenger(
+            @PathVariable Long passengerId) {
+
+        List<RideRequest> rides = rideRequestRepository
+                .findByPassengerIdOrderByIdDesc(passengerId);
+
+        if (rides.isEmpty()) {
+            throw new ResourceNotFoundException(
+                    "No rides found for passenger id: " + passengerId);
+        }
+
+        return ResponseEntity.ok(rides);
+    }
+}
+
+
+
+package com.booking.cab.dto;
+
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class CabLocationDto {
+
+    private Long cabId;
+    private Double latitude;
+    private Double longitude;
+    private String address;
+
+    public Long getCabId() { return cabId; }
+    public void setCabId(Long cabId) { this.cabId = cabId; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+}
+
+package com.booking.cab.dto;
+
+public class FareResponseDto {
+
+    private String origin;
+    private String destination;
+    private double distanceKm;
+    private double totalFare;
+    private double farePerKm;
+
+    public FareResponseDto(String origin, String destination,
+                           double distanceKm, double totalFare,
+                           double farePerKm) {
+        this.origin = origin;
+        this.destination = destination;
+        this.distanceKm = distanceKm;
+        this.totalFare = totalFare;
+        this.farePerKm = farePerKm;
+    }
+
+    public String getOrigin() { return origin; }
+    public String getDestination() { return destination; }
+    public double getDistanceKm() { return distanceKm; }
+    public double getTotalFare() { return totalFare; }
+    public double getFarePerKm() { return farePerKm; }
+}
+
+package com.booking.cab.dto;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class RideRequestDto {
+
+    @NotNull(message = "Passenger ID is required")
+    private Long passengerId;
+
+    @NotBlank(message = "Source is required")
+    private String source;
+
+    @NotBlank(message = "Destination is required")
+    private String destination;
+
+    @NotNull(message = "Distance is required")
+    @DecimalMin(value = "0.1", message = "Distance must be at least 0.1 km")
+    private Double distanceKm;
+}
+
+package com.booking.cab.entity;
+
+import com.booking.cab.enums.CabStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "cab")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class CabEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Cab number is required")
+    @Column(name = "cab_number", nullable = false, unique = true)
+    private String cabNumber;
+
+    @NotNull(message = "Max seats is required")
+    @Min(value = 1, message = "Cab must have at least 1 seat")
+    @Column(name = "max_seats", nullable = false)
+    private Integer maxSeats;
+
+    @NotNull(message = "Max luggage is required")
+    @Min(value = 0, message = "Max luggage cannot be negative")
+    @Column(name = "max_luggage", nullable = false)
+    private Integer maxLuggage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private CabStatus status;
+}
+
+package com.booking.cab.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "cab_location")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class CabLocation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToOne
+    @JoinColumn(name = "cab_id", nullable = false, unique = true)
+    private CabEntity cab;
+
+    @Column(nullable = false)
+    private Double latitude;
+
+    @Column(nullable = false)
+    private Double longitude;
+
+    @Column(name = "address")
+    private String address;
+
+    @Column(name = "updated_at")
+    private Long updatedAt; // epoch milliseconds
+}
+
+package com.booking.cab.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "passenger")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class PassengerEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Name is required")
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @NotBlank(message = "Contact number is required")
+    @Column(name = "contact_number", nullable = false, unique = true)
+    private String contactNumber;
+
+    @Email(message = "Invalid email format")
+    @NotBlank(message = "Email is required")
+    @Column(name = "email", nullable = false, unique = true)
+    private String email;
+
+    @NotNull(message = "Luggage count is required")
+    @Min(value = 0, message = "Luggage count cannot be negative")
+    @Column(name = "luggage_count", nullable = false)
+    private Integer luggageCount;
+}
+
+package com.booking.cab.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "ride_pool")
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class RidePool {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "cab_id", nullable = false)
+    private CabEntity cab;
+
+    @Column(nullable = false)
+    private String source;
+
+    @Column(nullable = false)
+    private String destination;
+
+    @Column(nullable = false)
+    private Integer totalSeatsUsed;
+
+    @Column(nullable = false)
+    private Integer totalLuggageUsed;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private Boolean active;
+
+    @Column(nullable = false)
+    private Double distanceKm;
+}
+
+package com.booking.cab.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = "ride_pool_passenger")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class RidePoolPassenger {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "ride_pool_id", nullable = false)
+    @JsonIgnoreProperties({"passengers", "cab"})
+    private RidePool ridePool;
+
+    @ManyToOne
+    @JoinColumn(name = "ride_request_id", nullable = false)
+    @JsonIgnoreProperties({"passenger"})
+    private RideRequest rideRequest;
+}
+
+package com.booking.cab.entity;
+
+import com.booking.cab.enums.RideStatus;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "ride_request")
+public class RideRequest {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "passenger_id", nullable = false)
+    @JsonIgnoreProperties({"rideRequests", "contactNumber", "email"})
+    private PassengerEntity passenger;
+
+    @Column(name = "source", nullable = false)
+    private String source;
+
+    @Column(name = "destination", nullable = false)
+    private String destination;
+
+    @Column(name = "distance_km", nullable = false)
+    private Double distanceKm;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private RideStatus status;
+}
+
+package com.booking.cab.enums;
+
+public enum CabStatus {
+    AVAILABLE,
+    IN_POOL
+}
+
+package com.booking.cab.enums;
+
+public enum RideStatus {
+    
+    REQUESTED,
+    ASSIGNED,
+    COMPLETED,
+    CANCELLED
+
+}
+
+package com.booking.cab.exception;
+
+public class BusinessException extends RuntimeException {
+
+    public BusinessException(String message) {
+        super(message);
+    }
+}
+
+package com.booking.cab.exception;
+
+import java.time.LocalDateTime;
+
+public class ErrorResponse {
+
+    private int status;
+    private String message;
+    private LocalDateTime timestamp;
+
+    public ErrorResponse(int status, String message) {
+        this.status = status;
+        this.message = message;
+        this.timestamp = LocalDateTime.now();
+    }
+
+    public int getStatus() { return status; }
+    public String getMessage() { return message; }
+    public LocalDateTime getTimestamp() { return timestamp; }
+}
+
+
+package com.booking.cab.exception;
+
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // 🔥 Handles @Valid failures — 400
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex) {
+
+        String errors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(400, errors));
+    }
+
+    // 🔥 Handles passenger/ride not found — 404
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFoundException(
+            ResourceNotFoundException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(404, ex.getMessage()));
+    }
+
+    // 🔥 Handles business rule violations — 409
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessException(
+            BusinessException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(409, ex.getMessage()));
+    }
+
+    // 🔥 Handles everything else — 500
+    @ExceptionHandler(java.lang.Exception.class)
+    public ResponseEntity<ErrorResponse> handleGenericException(
+            java.lang.Exception ex) {
+                ex.printStackTrace();
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorResponse(500, ex.getMessage()));
+    }
+}
+
+package com.booking.cab.exception;
+
+public class ResourceNotFoundException extends RuntimeException {
+
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
+}
+
+
+package com.booking.cab.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.booking.cab.entity.CabLocation;
+
+public interface CabLocationRepository
+        extends JpaRepository<CabLocation, Long> {
+
+    Optional<CabLocation> findByCabId(Long cabId);
+}
+
+package com.booking.cab.repository;
+
+import com.booking.cab.entity.CabEntity;
+import com.booking.cab.enums.CabStatus;
+
+import java.util.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CabRepository extends JpaRepository<CabEntity, Long> {
+    List<CabEntity> findByStatus(CabStatus status);
+}
+
+package com.booking.cab.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.booking.cab.entity.PassengerEntity;
+
+public interface PassengerRepository extends JpaRepository<PassengerEntity, Long> {
+    Optional<PassengerEntity> findByContactNumber(String contactNumber);
+}
+
+
+package com.booking.cab.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.booking.cab.entity.RidePoolPassenger;
+import com.booking.cab.entity.RideRequest;
+
+public interface RidePoolPassengerRepository extends JpaRepository<RidePoolPassenger, Long>{
+    Optional<RidePoolPassenger> findByRideRequest(RideRequest rideRequest);    
+}
+
+package com.booking.cab.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.booking.cab.entity.RidePool;
+
+public interface RidePoolRepository extends JpaRepository<RidePool, Long> {
+    List<RidePool> findByActiveTrue();
+}
+
+package com.booking.cab.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.booking.cab.entity.PassengerEntity;
+import com.booking.cab.entity.RideRequest;
+import com.booking.cab.enums.RideStatus;
+
+public interface RideRequestRepository extends JpaRepository<RideRequest, Long> {
+
+    List<RideRequest> findByStatus(RideStatus status);
+
+    List<RideRequest> findByPassenger(PassengerEntity passenger);
+
+    List<RideRequest> findByPassengerIdOrderByIdDesc(Long passengerId);
+}
+
+package com.booking.cab.service;
+
+import com.booking.cab.dto.CabLocationDto;
+import com.booking.cab.entity.CabEntity;
+import com.booking.cab.entity.CabLocation;
+import com.booking.cab.exception.ResourceNotFoundException;
+import com.booking.cab.repository.CabLocationRepository;
+import com.booking.cab.repository.CabRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class CabLocationService {
+
+    private final CabLocationRepository cabLocationRepository;
+    private final CabRepository cabRepository;
+
+    public CabLocationService(
+            CabLocationRepository cabLocationRepository,
+            CabRepository cabRepository) {
+        this.cabLocationRepository = cabLocationRepository;
+        this.cabRepository = cabRepository;
+    }
+
+    // 🔥 Driver updates their location
+    public CabLocation updateLocation(CabLocationDto dto) {
+
+        CabEntity cab = cabRepository.findById(dto.getCabId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Cab not found with id: " + dto.getCabId()));
+
+        // Update existing or create new
+        CabLocation location = cabLocationRepository
+                .findByCabId(dto.getCabId())
+                .orElse(new CabLocation());
+
+        location.setCab(cab);
+        location.setLatitude(dto.getLatitude());
+        location.setLongitude(dto.getLongitude());
+        location.setAddress(dto.getAddress());
+        location.setUpdatedAt(System.currentTimeMillis());
+
+        return cabLocationRepository.save(location);
+    }
+
+    //  Passenger fetches driver location
+    public CabLocation getLocationByCabId(Long cabId) {
+        return cabLocationRepository.findByCabId(cabId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Location not available for cab: " + cabId));
+    }
+}
+
+package com.booking.cab.service;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import com.booking.cab.exception.BusinessException;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class FareService {
+
+    @Value("${openroute.api.key}")
+    private String apiKey;
+
+    @Value("${fare.rate.per.km}")
+    private double fareRatePerKm;
+
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // Convert city name to coordinates using Nominatim
+    private double[] geocodeCity(String cityName) {
+        try {
+            String url = "https://nominatim.openstreetmap.org/search"
+                    + "?q=" + cityName.replace(" ", "+") + ",India"
+                    + "&format=json"
+                    + "&limit=1";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("User-Agent", "RidePoolApp/1.0");
+
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    url, HttpMethod.GET, entity, String.class);
+
+            JsonNode root = objectMapper.readTree(response.getBody());
+
+            if (root.isEmpty()) {
+                throw new BusinessException(
+                    "City not found: " + cityName +
+                    ". Please check the city name.");
+            }
+
+            double lat = root.get(0).get("lat").asDouble();
+            double lon = root.get(0).get("lon").asDouble();
+
+            return new double[]{lon, lat}; // ORS uses [longitude, latitude]
+
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessException(
+                "Could not find location: " + cityName);
+        }
+    }
+
+    // Get real road distance using OpenRouteService
+    public double getDistanceInKm(String origin, String destination) {
+        try {
+            double[] originCoords = geocodeCity(origin);
+            double[] destCoords = geocodeCity(destination);
+
+            String url = "https://api.openrouteservice.org/v2/directions/driving-car"
+                    + "?api_key=" + apiKey
+                    + "&start=" + originCoords[0] + "," + originCoords[1]
+                    + "&end=" + destCoords[0] + "," + destCoords[1];
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Accept",
+                "application/json, application/geo+json, " +
+                "application/gpx+xml, img/png; charset=utf-8");
+
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    url, HttpMethod.GET, entity, String.class);
+
+            JsonNode root = objectMapper.readTree(response.getBody());
+
+            // Distance comes in meters from ORS
+            double distanceMeters = root
+                    .path("features")
+                    .get(0)
+                    .path("properties")
+                    .path("segments")
+                    .get(0)
+                    .path("distance")
+                    .asDouble();
+
+            double distanceKm = distanceMeters / 1000.0;
+            return Math.round(distanceKm * 100.0) / 100.0;
+
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessException(
+                "Could not calculate distance between " +
+                origin + " and " + destination +
+                ". Please check city names.");
+        }
+    }
+
+    // Calculate fare based on distance
+    public double calculateFare(double distanceKm) {
+        double fare = distanceKm * fareRatePerKm;
+        return Math.round(fare * 100.0) / 100.0;
+    }
+
+    // Calculate split fare among pooled passengers
+    public double calculateSplitFare(double distanceKm, int passengerCount) {
+        double totalFare = calculateFare(distanceKm);
+        double splitFare = totalFare / passengerCount;
+        return Math.round(splitFare * 100.0) / 100.0;
+    }
+}
+
+package com.booking.cab.service.impl;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.booking.cab.entity.CabEntity;
+import com.booking.cab.entity.PassengerEntity;
+import com.booking.cab.entity.RidePool;
+import com.booking.cab.entity.RidePoolPassenger;
+import com.booking.cab.entity.RideRequest;
+import com.booking.cab.enums.CabStatus;
+import com.booking.cab.enums.RideStatus;
+import com.booking.cab.exception.BusinessException;
+import com.booking.cab.exception.ResourceNotFoundException;
+import com.booking.cab.repository.CabRepository;
+import com.booking.cab.repository.PassengerRepository;
+import com.booking.cab.repository.RidePoolPassengerRepository;
+import com.booking.cab.repository.RidePoolRepository;
+import com.booking.cab.repository.RideRequestRepository;
+import com.booking.cab.service.RidePoolingService;
+
+@Service
+@Transactional
+public class ServiceImplementation implements RidePoolingService {
+
+    private final PassengerRepository passengerRepository;
+    private final RideRequestRepository rideRequestRepository;
+    private final RidePoolRepository ridePoolRepository;
+    private final RidePoolPassengerRepository ridePoolPassengerRepository;
+    private final CabRepository cabRepository;
+
+    public void RidePoolingServiceImpl(
+            PassengerRepository passengerRepository,
+            RideRequestRepository rideRequestRepository,
+            RidePoolRepository ridePoolRepository,
+            RidePoolPassengerRepository ridePoolPassengerRepository,
+            CabRepository cabRepository) {
+    }
+
+    public ServiceImplementation(CabRepository cabRepository, PassengerRepository passengerRepository, RidePoolPassengerRepository ridePoolPassengerRepository, RidePoolRepository ridePoolRepository, RideRequestRepository rideRequestRepository) {
+        this.cabRepository = cabRepository;
+        this.passengerRepository = passengerRepository;
+        this.ridePoolPassengerRepository = ridePoolPassengerRepository;
+        this.ridePoolRepository = ridePoolRepository;
+        this.rideRequestRepository = rideRequestRepository;
+    }
+
+    // 🔥 MAIN BOOKING METHOD
+    @Override
+    public RidePool createRideRequest(Long passengerId,
+                                    String source,
+                                    String destination,
+                                    Double distanceKm) {
+
+        PassengerEntity passenger = passengerRepository.findById(passengerId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Passenger not found with id: " + passengerId));
+
+        // 1️⃣ Check if passenger already has an ASSIGNED ride
+        boolean hasActiveRide = rideRequestRepository
+                .findByPassengerIdOrderByIdDesc(passengerId)
+                .stream()
+                .anyMatch(r -> r.getStatus() == RideStatus.ASSIGNED);
+
+        if (hasActiveRide) {
+            throw new BusinessException(
+                    "Passenger already has an active ride. " +
+                    "Complete or cancel it before booking a new one.");
+        }
+
+        // 2️⃣ Create RideRequest
+        RideRequest request = new RideRequest();
+        request.setPassenger(passenger);
+        request.setSource(source);
+        request.setDestination(destination);
+        request.setDistanceKm(distanceKm);
+        request.setStatus(RideStatus.REQUESTED);
+        request = rideRequestRepository.save(request);
+
+        // 3️⃣ Try existing active pools — route + capacity + cab status must all match
+        List<RidePool> activePools = ridePoolRepository.findByActiveTrue();
+
+        for (RidePool pool : activePools) {
+            if (pool.getCab().getStatus() != CabStatus.IN_POOL) {
+                continue;
+            }
+            if (routeMatches(pool, source, destination)
+                    && canFit(pool, passenger)) {
+                assignPassengerToPool(pool, request);
+                request.setStatus(RideStatus.ASSIGNED);
+                rideRequestRepository.save(request);
+                return pool;
+            }
+        }
+
+        // 4️⃣ No matching pool — check cab availability before creating
+        List<CabEntity> availableCabs =
+                cabRepository.findByStatus(CabStatus.AVAILABLE);
+
+        if (availableCabs.isEmpty()) {
+            request.setStatus(RideStatus.CANCELLED);
+            rideRequestRepository.save(request);
+            throw new BusinessException(
+                    "No cabs available. Ride request cancelled automatically.");
+        }
+
+        // 5️⃣ Validate passenger luggage against the cab before creating new pool
+        CabEntity assignedCab = availableCabs.get(0);
+        validateLuggage(passenger, assignedCab);
+
+        return createNewPool(request, assignedCab);
+    }
+
+    // 🔥 COMPLETE RIDE
+    @Override
+    public void completeRide(Long rideRequestId) {
+
+        RideRequest request = rideRequestRepository.findById(rideRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Ride request not found with id: " + rideRequestId));
+
+        if (request.getStatus() != RideStatus.ASSIGNED) {
+            throw new BusinessException(
+                    "Only ASSIGNED rides can be completed");
+        }
+
+        RidePoolPassenger mapping =
+                ridePoolPassengerRepository.findByRideRequest(request)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Pool mapping not found for ride: " + rideRequestId));
+
+        RidePool pool = mapping.getRidePool();
+        PassengerEntity passenger = request.getPassenger();
+
+        // Reduce pool usage
+        pool.setTotalSeatsUsed(pool.getTotalSeatsUsed() - 1);
+        pool.setTotalLuggageUsed(
+                pool.getTotalLuggageUsed() - passenger.getLuggageCount());
+
+        request.setStatus(RideStatus.COMPLETED);
+        rideRequestRepository.save(request);
+
+        // If pool is now empty → deactivate it and free the cab
+        if (pool.getTotalSeatsUsed() == 0) {
+            pool.setActive(false);
+            ridePoolRepository.save(pool);
+
+            CabEntity cab = pool.getCab();
+            cab.setStatus(CabStatus.AVAILABLE);
+            cabRepository.save(cab);
+        } else {
+            ridePoolRepository.save(pool);
+        }
+    }
+
+    // 🔥 CANCEL RIDE
+    @Override
+    public void cancelRide(Long rideRequestId) {
+
+        RideRequest request = rideRequestRepository.findById(rideRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Ride request not found with id: " + rideRequestId));
+
+        if (request.getStatus() != RideStatus.ASSIGNED) {
+            throw new BusinessException(
+                    "Only ASSIGNED rides can be cancelled");
+        }
+
+        RidePoolPassenger mapping =
+                ridePoolPassengerRepository.findByRideRequest(request)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Pool mapping not found for ride: " + rideRequestId));
+
+        RidePool pool = mapping.getRidePool();
+        PassengerEntity passenger = request.getPassenger();
+
+        // Reduce pool usage
+        pool.setTotalSeatsUsed(pool.getTotalSeatsUsed() - 1);
+        pool.setTotalLuggageUsed(
+                pool.getTotalLuggageUsed() - passenger.getLuggageCount());
+
+        ridePoolPassengerRepository.delete(mapping);
+
+        request.setStatus(RideStatus.CANCELLED);
+        rideRequestRepository.save(request);
+
+        // If pool is now empty → deactivate it and free the cab
+        if (pool.getTotalSeatsUsed() == 0) {
+            pool.setActive(false);
+            ridePoolRepository.save(pool);
+
+            CabEntity cab = pool.getCab();
+            cab.setStatus(CabStatus.AVAILABLE);
+            cabRepository.save(cab);
+        } else {
+            ridePoolRepository.save(pool);
+        }
+    }
+
+    // ✅ VALIDATE LUGGAGE AGAINST CAB MAX — called before new pool creation
+    private void validateLuggage(PassengerEntity passenger, CabEntity cab) {
+        if (passenger.getLuggageCount() > cab.getMaxLuggage()) {
+            throw new BusinessException(
+                    "Passenger luggage count (" + passenger.getLuggageCount() +
+                    ") exceeds the maximum luggage space available in the cab (" +
+                    cab.getMaxLuggage() + "). Please reduce your luggage.");
+        }
+    }
+
+    // ✅ CHECK ROUTE — case-insensitive
+    private boolean routeMatches(RidePool pool,
+                                  String source,
+                                  String destination) {
+        return pool.getSource().equalsIgnoreCase(source)
+                && pool.getDestination().equalsIgnoreCase(destination);
+    }
+
+    // ✅ CHECK CAPACITY
+    private boolean canFit(RidePool pool, PassengerEntity passenger) {
+        CabEntity cab = pool.getCab();
+
+        boolean seatAvailable =
+                pool.getTotalSeatsUsed() + 1 <= cab.getMaxSeats();
+
+        boolean luggageAvailable =
+                pool.getTotalLuggageUsed()
+                        + passenger.getLuggageCount()
+                        <= cab.getMaxLuggage();
+
+        return seatAvailable && luggageAvailable;
+    }
+
+    // ✅ ASSIGN PASSENGER TO POOL
+    private void assignPassengerToPool(RidePool pool, RideRequest request) {
+
+        RidePoolPassenger mapping = new RidePoolPassenger();
+        mapping.setRidePool(pool);
+        mapping.setRideRequest(request);
+        ridePoolPassengerRepository.save(mapping);
+
+        pool.setTotalSeatsUsed(pool.getTotalSeatsUsed() + 1);
+        pool.setTotalLuggageUsed(
+                pool.getTotalLuggageUsed()
+                        + request.getPassenger().getLuggageCount());
+        ridePoolRepository.save(pool);
+    }
+
+    // ✅ CREATE NEW POOL
+    private RidePool createNewPool(RideRequest request, CabEntity cab) {
+
+        RidePool pool = new RidePool();
+        pool.setCab(cab);
+        pool.setSource(request.getSource());
+        pool.setDestination(request.getDestination());
+        pool.setTotalSeatsUsed(0);
+        pool.setTotalLuggageUsed(0);
+        pool.setDistanceKm(request.getDistanceKm());
+        pool.setActive(true);
+        pool = ridePoolRepository.save(pool);
+
+        assignPassengerToPool(pool, request);
+
+        cab.setStatus(CabStatus.IN_POOL);
+        cabRepository.save(cab);
+
+        request.setStatus(RideStatus.ASSIGNED);
+        rideRequestRepository.save(request);
+
+        return pool;
+    }
+
+    public PassengerRepository getPassengerRepository() {
+        return passengerRepository;
+    }
+}
+
+package com.booking.cab.service;
+
+import com.booking.cab.entity.RidePool;
+
+public interface RidePoolingService {
+    RidePool createRideRequest(Long passengerId, String source, String destination, Double distanceKm);
+
+
+    void cancelRide(Long rideRequestId);
+
+    void completeRide(Long ridePoolId);
+}
+
+
+spring.application.name=cab
+
+#MySQL Connection
+spring.datasource.url=jdbc:mysql://localhost:3306/cab_booking_db
+spring.datasource.username=root
+spring.datasource.password=Uday@2025
+
+
+#JPA Properties
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+# HikariCP Connection Pool
+# =====================
+spring.datasource.hikari.minimum-idle=5
+spring.datasource.hikari.maximum-pool-size=20
+spring.datasource.hikari.idle-timeout=30000
+spring.datasource.hikari.connection-timeout=30000
+spring.datasource.hikari.pool-name=CabBookingHikariPool
+
+# =====================
+# Jackson
+# =====================
+spring.jackson.serialization.fail-on-empty-beans=false
+spring.jackson.default-property-inclusion=non_null
+
+# =====================
+# Validation error details
+# =====================
+server.error.include-message=always
+server.error.include-binding-errors=always
+
+# =====================
+# Server
+# =====================
+server.port=8080
+
+openroute.api.key=eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImUyMTU4ZDU1N2EwYTRhZWViNGU1ZmU2YTdkOTYzNTQ5IiwiaCI6Im11cm11cjY0In0=
+fare.rate.per.km=12.0
+
+package com.booking.cab;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class CabApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
+
