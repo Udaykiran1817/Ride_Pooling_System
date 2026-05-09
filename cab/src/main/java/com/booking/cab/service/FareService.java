@@ -25,7 +25,6 @@ public class FareService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // Convert city name to coordinates using Nominatim
     private double[] geocodeCity(String cityName) {
         try {
             String url = "https://nominatim.openstreetmap.org/search"
@@ -52,7 +51,7 @@ public class FareService {
             double lat = root.get(0).get("lat").asDouble();
             double lon = root.get(0).get("lon").asDouble();
 
-            return new double[]{lon, lat}; // ORS uses [longitude, latitude]
+            return new double[]{lon, lat}; 
 
         } catch (BusinessException e) {
             throw e;

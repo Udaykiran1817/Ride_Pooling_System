@@ -25,7 +25,6 @@ public class PassengerController {
         this.passengerRepository = passengerRepository;
     }
 
-    // 🔥 Create Passenger
     @PostMapping
     public ResponseEntity<PassengerEntity> createPassenger(
             @Valid @RequestBody PassengerEntity passenger) {
@@ -34,13 +33,11 @@ public class PassengerController {
         return ResponseEntity.ok(saved);
     }
 
-    // 🔥 Get All Passengers
     @GetMapping
     public ResponseEntity<List<PassengerEntity>> getAllPassengers() {
         return ResponseEntity.ok(passengerRepository.findAll());
     }
 
-    // 🔥 Get Passenger by ID
     @GetMapping("/{id}")
     public ResponseEntity<PassengerEntity> getPassengerById(
             @PathVariable Long id) {

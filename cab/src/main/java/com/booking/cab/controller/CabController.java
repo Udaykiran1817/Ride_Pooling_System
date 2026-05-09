@@ -25,7 +25,6 @@ public class CabController {
         this.cabRepository = cabRepository;
     }
 
-    // 🔥 Create Cab
     @PostMapping
     public ResponseEntity<CabEntity> createCab(
             @Valid @RequestBody CabEntity cab) {
@@ -35,13 +34,11 @@ public class CabController {
         return ResponseEntity.ok(savedCab);
     }
 
-    // 🔥 Get All Cabs
     @GetMapping
     public ResponseEntity<List<CabEntity>> getAllCabs() {
         return ResponseEntity.ok(cabRepository.findAll());
     }
 
-    // 🔥 Get Available Cabs
     @GetMapping("/available")
     public ResponseEntity<List<CabEntity>> getAvailableCabs() {
         return ResponseEntity.ok(

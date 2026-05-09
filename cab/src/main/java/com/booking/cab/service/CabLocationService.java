@@ -24,14 +24,12 @@ public class CabLocationService {
         this.cabRepository = cabRepository;
     }
 
-    // 🔥 Driver updates their location
     public CabLocation updateLocation(CabLocationDto dto) {
 
         CabEntity cab = cabRepository.findById(dto.getCabId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Cab not found with id: " + dto.getCabId()));
 
-        // Update existing or create new
         CabLocation location = cabLocationRepository
                 .findByCabId(dto.getCabId())
                 .orElse(new CabLocation());
@@ -45,7 +43,6 @@ public class CabLocationService {
         return cabLocationRepository.save(location);
     }
 
-    //  Passenger fetches driver location
     public CabLocation getLocationByCabId(Long cabId) {
         return cabLocationRepository.findByCabId(cabId)
                 .orElseThrow(() -> new ResourceNotFoundException(

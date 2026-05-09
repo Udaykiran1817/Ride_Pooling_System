@@ -23,7 +23,6 @@ public class RideController {
         this.ridePoolingService = ridePoolingService;
     }
 
-    // 🔥 Book Ride
     @PostMapping("/request")
     public ResponseEntity<RidePool> createRide(
             @Valid @RequestBody RideRequestDto dto) {
@@ -38,7 +37,6 @@ public class RideController {
         return ResponseEntity.ok(pool);
     }
 
-    // Complete Ride
     @PostMapping("/complete/{ridePoolId}")
     public ResponseEntity<String> completeRide(
             @PathVariable Long ridePoolId) {
@@ -46,7 +44,6 @@ public class RideController {
         return ResponseEntity.ok("Ride completed successfully");
     }
 
-    // 🔥 Cancel Ride
     @PostMapping("/cancel/{rideRequestId}")
     public ResponseEntity<String> cancelRide(
             @PathVariable Long rideRequestId) {

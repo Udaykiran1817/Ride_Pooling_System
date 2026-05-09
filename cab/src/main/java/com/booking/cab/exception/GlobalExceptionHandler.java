@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // 🔥 Handles @Valid failures — 400
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(
             MethodArgumentNotValidException ex) {
@@ -27,7 +26,6 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(400, errors));
     }
 
-    // 🔥 Handles passenger/ride not found — 404
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFoundException(
             ResourceNotFoundException ex) {
@@ -37,7 +35,6 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(404, ex.getMessage()));
     }
 
-    // 🔥 Handles business rule violations — 409
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(
             BusinessException ex) {
@@ -47,7 +44,6 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(409, ex.getMessage()));
     }
 
-    // 🔥 Handles everything else — 500
     @ExceptionHandler(java.lang.Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(
             java.lang.Exception ex) {

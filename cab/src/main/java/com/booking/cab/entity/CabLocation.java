@@ -39,5 +39,5 @@ public class CabLocation {
     private String address;
 
     @Column(name = "updated_at")
-    private Long updatedAt; // epoch milliseconds
+    private Long updatedAt;
 }

@@ -20,7 +20,6 @@ public class RidePoolController {
         this.ridePoolRepository = ridePoolRepository;
     }
 
-    // 🔥 Get Active Pools
     @GetMapping("/active")
     public ResponseEntity<List<RidePool>> getActivePools() {
         return ResponseEntity.ok(
@@ -28,7 +27,6 @@ public class RidePoolController {
         );
     }
 
-    // 🔥 Get All Pools
     @GetMapping
     public ResponseEntity<List<RidePool>> getAllPools() {
         return ResponseEntity.ok(ridePoolRepository.findAll());

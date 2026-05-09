@@ -18,8 +18,7 @@ public class FareController {
     public FareController(FareService fareService) {
         this.fareService = fareService;
     }
-
-    // 🔥 Get distance + fare estimate
+    
     @GetMapping("/estimate")
     public ResponseEntity<FareResponseDto> getFareEstimate(
             @RequestParam String origin,
